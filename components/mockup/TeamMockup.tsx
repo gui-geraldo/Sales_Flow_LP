@@ -68,13 +68,19 @@ function deriveState(count: number): State {
 
 type T = ReturnType<typeof useTranslations>;
 
-export function TeamMockup({ freezeAt }: { freezeAt?: number }) {
+// `speed` acelera o roteiro todo (1 = ritmo original da home/SEO). A
+// /equipe-whatsapp usa mais rápido (pedido do usuário, 25/11/2026).
+export function TeamMockup({ freezeAt, speed = 1 }: { freezeAt?: number; speed?: number }) {
   const t = useTranslations("teamMockup");
   // No celular a conversa é desenhada com 420px (como o chat real no
   // celular), e não encolhida a partir de 760px.
   const { ref, scale, designW, isNarrow } = useFitScale(DESIGN_W, { below: 560, designW: 420 });
   const designH = isNarrow ? DESIGN_H_NARROW : DESIGN_H;
-  const { count, cycle, rootRef } = useTimeline(TIMES, CYCLE_MS, freezeAt);
+  const { count, cycle, rootRef } = useTimeline(
+    speed === 1 ? TIMES : TIMES.map((at) => Math.round(at / speed)),
+    Math.round(CYCLE_MS / speed),
+    freezeAt,
+  );
   const state = deriveState(count);
   const contact = t("contact");
 

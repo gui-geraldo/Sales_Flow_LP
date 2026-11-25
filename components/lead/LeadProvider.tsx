@@ -10,30 +10,48 @@ import {
   startEngagementTracking,
   type LeadIntent,
 } from "@/lib/lead";
-import { isPortugal, whatsappUrl } from "@/lib/contact";
+import { isPortugal, whatsappLinkIaDemo, whatsappUrl } from "@/lib/contact";
+import { ENTRY_PRICE_BRL, checkoutBaseFor, checkoutUrl } from "@/lib/checkout";
+import { ENTRADA } from "@/lib/oferta";
 import { CONSENT_EVENT, hasConsent, type Consent } from "@/lib/consent";
 import { normalizePhone } from "@/lib/phone";
 import {
   startEngagementEvents,
+  trackCheckoutClick,
   trackFormEvent,
   trackLeadFormOpen,
   trackLeadSubmit,
   trackWhatsappDirect,
 } from "@/lib/track";
 import { isTestMode } from "@/lib/testMode";
-import { sendWhatsappClick, whatsappDirectCode } from "@/lib/whatsappDirect";
+import { sendClickRecord, whatsappDirectCode } from "@/lib/whatsappDirect";
 
 // Em todas as moedas, os botões de demo e de preço abrem este formulário
 // curto antes do WhatsApp, no mesmo formato do widget da plataforma usado na
 // dentistaon. O botão flutuante de WhatsApp, desde 20/11/2026, abre o
 // WhatsApp direto, com um código na mensagem (lib/whatsappDirect.ts).
 
+// WhatsApp direto de um botão da página (não só do flutuante): `text` monta
+// a mensagem com o código; `to: "ia_demo"` abre o WhatsApp da IA de
+// demonstração em vez do comercial (lib/contact.ts).
+export type WhatsappDirectOptions = {
+  text?: (code: string) => string;
+  to?: "sales" | "ia_demo";
+};
+
 type LeadApi = {
   enabled: boolean;
   open: (intent: LeadIntent, source: string) => void;
+  openWhatsapp: (source: string, options?: WhatsappDirectOptions) => void;
+  goToCheckout: (source: string) => void;
 };
 
-const LeadCtx = createContext<LeadApi>({ enabled: false, open: () => {} });
+const LeadCtx = createContext<LeadApi>({
+  enabled: false,
+  open: () => {},
+  openWhatsapp: () => {},
+  goToCheckout: () => {},
+});
 
 export function useLead() {
   return useContext(LeadCtx);
@@ -82,28 +100,70 @@ export function LeadProvider({
 
   // Abre o WhatsApp ainda dentro do clique (senão o navegador bloqueia) e só
   // depois registra o clique e os eventos.
-  const openWhatsappDirect = useCallback(() => {
-    const source = "whatsapp_float";
-    const isTest = isTestMode();
-    const context = collectLeadContext();
-    const code = whatsappDirectCode(context, currency);
-    const text = tFloat("whatsappText.direct", { code });
-    window.open(whatsappUrl(isTest ? `[TESTE] ${text}` : text, currency), "_blank", "noopener");
+  const openWhatsapp = useCallback(
+    (source: string, options: WhatsappDirectOptions = {}) => {
+      const isTest = isTestMode();
+      const context = collectLeadContext();
+      const code = whatsappDirectCode(context, currency);
+      const text = options.text ? options.text(code) : tFloat("whatsappText.direct", { code });
+      const message = isTest ? `[TESTE] ${text}` : text;
+      const url = options.to === "ia_demo" ? whatsappLinkIaDemo(message) : whatsappUrl(message, currency);
+      window.open(url, "_blank", "noopener");
 
-    sendWhatsappClick({ code, context, locale, currency, source, isTest });
-    if (!isTest) {
-      trackWhatsappDirect({
-        source,
-        codigo: code,
-        pagina: context.page.path,
-        origem: context.origin,
-        utm_content: context.attribution.utm_content ?? "",
-      });
-    }
-  }, [tFloat, locale, currency]);
+      sendClickRecord({ tipo: "clique_whatsapp", code, context, locale, currency, source, isTest });
+      if (!isTest) {
+        trackWhatsappDirect({
+          source,
+          codigo: code,
+          pagina: context.page.path,
+          origem: context.origin,
+          utm_content: context.attribution.utm_content ?? "",
+        });
+      }
+    },
+    [tFloat, locale, currency],
+  );
+
+  const openWhatsappDirect = useCallback(() => openWhatsapp("whatsapp_float"), [openWhatsapp]);
+
+  // Botão "Começar por R$ 9,90" (25/11/2026): checkout da Greenn na MESMA
+  // aba, com as UTMs, ids de clique e o código na URL (lib/checkout.ts).
+  // Registra antes de sair; a troca de página espera um instante para os
+  // pixels saírem. Sem link da Greenn ainda: abre o WhatsApp direto.
+  const goToCheckout = useCallback(
+    (source: string) => {
+      const base = checkoutBaseFor(window.location.pathname);
+      if (!base) {
+        openWhatsapp(`${source}_sem_checkout`, {
+          text: (code) => `Olá, quero começar o Sales Flow pelo plano de ${ENTRADA} (${code})`,
+        });
+        return;
+      }
+      const isTest = isTestMode();
+      const context = collectLeadContext();
+      const code = whatsappDirectCode(context, currency);
+      const url = checkoutUrl(base, context, code);
+
+      sendClickRecord({ tipo: "clique_checkout", code, context, locale, currency, source, isTest });
+      if (!isTest) {
+        trackCheckoutClick(
+          {
+            source,
+            codigo: code,
+            pagina: context.page.path,
+            origem: context.origin,
+            utm_content: context.attribution.utm_content ?? "",
+          },
+          ENTRY_PRICE_BRL,
+        );
+      }
+      window.setTimeout(() => window.location.assign(url), isTest ? 0 : 350);
+    },
+    [openWhatsapp, locale, currency],
+  );
 
   return (
-    <LeadCtx.Provider value={{ enabled, open }}>
+    <LeadCtx.Provider value={{ enabled, open, openWhatsapp, goToCheckout }}>
       {children}
       {enabled && (
         <>
@@ -294,6 +354,8 @@ function LeadDialog({
                 trackFormEvent("form_inicio", { source: request.source });
               }}
               noValidate
+              // Clarity: nada do que se digita aqui aparece nas gravações.
+              data-clarity-mask="true"
               className="mt-5 space-y-4"
             >
               <div>

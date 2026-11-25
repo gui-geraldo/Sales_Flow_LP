@@ -1,5 +1,5 @@
-// Consentimento de cookies (Google Analytics/Ads, Pixel da Meta e o
-// rastreamento de origem do formulário em lib/lead.ts).
+// Consentimento de cookies (Google Analytics/Ads, Pixel da Meta, Microsoft
+// UET e Clarity, e o rastreamento de origem do formulário em lib/lead.ts).
 // Fora do Brasil é opt-in (RGPD/LSSI): nada de medição até a pessoa aceitar.
 // No Brasil o banner aparece, mas a medição começa ligada e dá pra recusar.
 
@@ -48,6 +48,10 @@ export function saveConsent(consent: Consent) {
     analytics_storage: state,
   });
   window.fbq?.("consent", consent === "granted" ? "grant" : "revoke");
+  // Microsoft (UET e Clarity) só carregam depois do "Aceitar"; se a pessoa
+  // recusar depois, avisa as duas tags já carregadas.
+  window.uetq?.push("consent", "update", { ad_storage: state });
+  window.clarity?.("consentv2", { ad_Storage: state, analytics_Storage: state });
   window.dispatchEvent(new CustomEvent<Consent>(CONSENT_EVENT, { detail: consent }));
 }
 

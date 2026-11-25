@@ -101,9 +101,9 @@
       "eyebrow": "Quiénes somos",
       "title": "Tecnología probada en Brasil, el país donde 147 millones usan WhatsApp",
       "stats": [
-        { "value": "+650 mil", "label": "mensajes procesados" },
-        { "value": "+55 mil", "label": "contactos atendidos" },
-        { "value": "+75 mil", "label": "envíos automatizados" }
+        { "value": "+850 mil", "label": "mensajes procesados" },
+        { "value": "+65 mil", "label": "contactos atendidos" },
+        { "value": "+120 mil", "label": "envíos automatizados" }
       ],
       "photoLabel": "Foto del equipo (placeholder)",
       "photoCaption": "Foto del equipo o de un evento reciente.",

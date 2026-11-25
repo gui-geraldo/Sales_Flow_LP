@@ -139,7 +139,7 @@ function leadOrigin(a: Attribution, referrer: string | null): LeadOrigin {
   if (a.gclid || a.gbraid || a.wbraid || (source === "google" && paidMedium)) return "google_ads";
   if ((a.fbclid || metaSource) && (a.campaign_id || a.adset_id || a.ad_id || paidMedium)) return "meta_ads";
   if (a.ttclid) return "tiktok_ads";
-  if (a.msclkid) return "bing_ads";
+  if (a.msclkid || (/^(bing|microsoft|msads)$/.test(source) && paidMedium)) return "bing_ads";
   if (/^(ig|instagram)$/.test(source) || ref.includes("instagram.com")) return "instagram";
   if (/^(fb|facebook)$/.test(source) || /facebook\.com|fb\.com|fb\.me/.test(ref)) return "facebook";
   if (a.fbclid) return "facebook";

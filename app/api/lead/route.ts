@@ -117,7 +117,32 @@ function buildStudioPayload(body: Obj, name: string, email: string, req: NextReq
     userAgent:
       (typeof device.userAgent === "string" && device.userAgent) || req.headers.get("user-agent") || "",
     recebidoEm: new Date().toISOString(),
+    // Daqui para baixo, a mais que o Studio (25/11/2026, pedido do usuário:
+    // "não queremos perder os rastreios"). O fluxo do Studio ignora chaves
+    // novas. `parametros` leva TODOS os parâmetros da URL de entrada, inclusive
+    // os que a Meta/Google/Microsoft acrescentarem e não têm chave própria.
+    utm_id: a("utm_id"),
+    fbclid: a("fbclid"),
+    msclkid: a("msclkid"),
+    ttclid: a("ttclid"),
+    campaign_id: a("campaign_id"),
+    adset_id: a("adset_id"),
+    ad_id: a("ad_id"),
+    parametros: queryParams(landingUrl),
   };
+}
+
+function queryParams(url: string): Record<string, string> {
+  try {
+    const out: Record<string, string> = {};
+    for (const [key, value] of new URL(url, "https://x.invalid").searchParams) {
+      if (Object.keys(out).length >= 40) break;
+      out[key.slice(0, 60)] = value.slice(0, 300);
+    }
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -136,7 +161,9 @@ export async function POST(req: NextRequest) {
   const locale = str(body.locale, 5) || "es";
   const currency = str(body.currency, 3) || "EUR";
 
-  if (body.tipo === "clique_whatsapp") return handleWhatsappClick(body, currency, req);
+  if (body.tipo === "clique_whatsapp" || body.tipo === "clique_checkout") {
+    return handleClick(body, body.tipo, currency, req);
+  }
 
   const name = str(body.name, 120);
   // E-mail opcional desde 14/11/2026 (o formulário não pede mais): se vier e
@@ -194,7 +221,8 @@ export async function POST(req: NextRequest) {
     // Modo teste (?teste=1 no aparelho): o n8n filtra; não é lead real.
     is_test: body.isTest === true,
     // Desde 20/11/2026 o mesmo webhook recebe também o clique no botão
-    // flutuante de WhatsApp (tipo "clique_whatsapp", ver handleWhatsappClick).
+    // flutuante de WhatsApp (tipo "clique_whatsapp") e, desde 25/11, o do
+    // checkout da Greenn (tipo "clique_checkout"); ver handleClick.
     tipo: "formulario",
     codigo: "",
   };
@@ -227,7 +255,14 @@ export async function POST(req: NextRequest) {
 // WhatsApp; o comercial cruza a conversa com este registro pelo código (e
 // pelo horário, se dois cliques tiverem o mesmo). Não vai para a plataforma:
 // ela exige nome e telefone.
-async function handleWhatsappClick(body: Obj, currency: string, req: NextRequest) {
+// Desde 25/11/2026, o mesmo para o botão "Começar por R$ 9,90" (tipo
+// "clique_checkout", botao "checkout"): o código vai no link da Greenn (sck).
+async function handleClick(
+  body: Obj,
+  tipo: "clique_whatsapp" | "clique_checkout",
+  currency: string,
+  req: NextRequest,
+) {
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "";
   if (ip && rateLimited(ip)) {
@@ -241,11 +276,11 @@ async function handleWhatsappClick(body: Obj, currency: string, req: NextRequest
     pais: req.headers.get("x-vercel-ip-country") || (currency === "BRL" ? "BR" : ""),
     // Sem formulário, não há texto aceito.
     consentimento: { texto: "", aceitoEm: "" },
-    botao: "whatsapp_direto",
+    botao: tipo === "clique_checkout" ? "checkout" : "whatsapp_direto",
     leadId: crypto.randomUUID(),
     suspeitaRobo: false,
     is_test: body.isTest === true,
-    tipo: "clique_whatsapp",
+    tipo,
     codigo: /^[A-Z0-9]{4}$/.test(rawCode) ? rawCode : "",
   };
 

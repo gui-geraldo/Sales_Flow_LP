@@ -29,7 +29,11 @@ const mediaSlots: { type: "photo" | "video"; src?: string; poster?: string }[] =
 export function ClinicAbout({
   namespace = "clinic.about",
   excludeMedia = [],
+  title,
 }: {
+  // título fixo no lugar do da tradução (páginas do plano de captação, que
+  // não usam i18n para texto: "Quem está por trás do Sales Flow")
+  title?: string;
   // es/en: "clinic.about"; pt: "about" (sem a linha "Quem somos", sem título
   // e sem o texto de "nascemos no Brasil", que não faz sentido pra quem está
   // no Brasil).
@@ -39,7 +43,8 @@ export function ClinicAbout({
 }) {
   const t = useTranslations(namespace);
   const stats = t.raw("stats") as Stat[];
-  const hasHeader = t.has("eyebrow") || t.has("title");
+  const hasHeader = !!title || t.has("eyebrow") || t.has("title");
+  const heading = title ?? (t.has("title") ? t("title") : null);
   const slots = mediaSlots.filter((slot) => !slot.src || !excludeMedia.includes(slot.src));
   const [paused, setPaused] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null);
@@ -73,14 +78,14 @@ export function ClinicAbout({
             transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
             className="mx-auto max-w-3xl text-center"
           >
-            {t.has("eyebrow") && (
+            {!title && t.has("eyebrow") && (
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-400">
                 {t("eyebrow")}
               </p>
             )}
-            {t.has("title") && (
-              <h2 className="mt-4 text-balance text-3xl font-bold tracking-[-0.02em] text-white">
-                {t("title")}
+            {heading && (
+              <h2 className={`text-balance text-3xl font-bold tracking-[-0.02em] text-white ${title ? "" : "mt-4"}`}>
+                {heading}
               </h2>
             )}
           </motion.div>

@@ -18,6 +18,12 @@ const nextConfig = {
         source: "/p/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" }],
       },
+      // Páginas do plano de captação (só anúncios): fora do índice, mas os
+      // links seguem valendo (lib/site.ts, CAPTACAO_PAGES).
+      ...["/equipe-whatsapp", "/ia-whatsapp", "/custo-api-oficial-whatsapp"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      })),
     ];
   },
 };

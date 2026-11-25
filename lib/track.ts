@@ -4,7 +4,16 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
     umami?: { track: (event: string, data?: Record<string, string>) => void };
+    // Microsoft Advertising (UET): só existe depois do "Aceitar" (Analytics.tsx).
+    uetq?: { push: (...args: unknown[]) => void };
+    clarity?: (...args: unknown[]) => void;
   }
+}
+
+// Evento da tag do Microsoft Advertising. Sem a tag carregada (sem
+// consentimento ou sem ID), não faz nada.
+function uetEvent(action: string, params: Record<string, unknown> = {}) {
+  window.uetq?.push("event", action, params);
 }
 
 // Eventos do Umami (a página já vai junto, automática). O `source` diz qual
@@ -110,6 +119,9 @@ export function startEngagementEvents(): () => void {
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const ADS_FORM_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_FORM_LABEL;
 const ADS_FORM_OPEN_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_FORM_OPEN_LABEL;
+// Clique no "Começar por R$ 9,90" (checkout da Greenn): conversão SECUNDÁRIA
+// nova, criada pelo usuário (25/11/2026). A compra vem da própria Greenn.
+const ADS_CHECKOUT_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_CHECKOUT_LABEL;
 
 function adsConversion(label: string | undefined, params: Record<string, unknown> = {}) {
   if (!ADS_ID || !label) return;
@@ -149,7 +161,37 @@ export function trackWhatsappDirect(data: {
 
   window.gtag?.("event", "whatsapp_direct", { source: data.source, codigo: data.codigo });
   adsConversion(ADS_FORM_OPEN_LABEL);
+  uetEvent("contact", { event_label: data.source });
   umamiEvent("whatsapp_direto", data);
+}
+
+// Botão "Começar por R$ 9,90" que leva ao checkout da Greenn (25/11/2026).
+// Mesmos dados do WhatsApp direto. A compra (pagamento aprovado) não sai
+// daqui: a Greenn manda a conversão.
+export function trackCheckoutClick(
+  data: { source: string; codigo: string; pagina: string; origem: string; utm_content: string },
+  value: number,
+) {
+  if (typeof window === "undefined") return;
+
+  window.gtag?.("event", "begin_checkout", {
+    currency: "BRL",
+    value,
+    items: [{ item_name: "Sales Flow Essencial", price: value, quantity: 1 }],
+    source: data.source,
+    codigo: data.codigo,
+    transport_type: "beacon",
+  });
+  adsConversion(ADS_CHECKOUT_LABEL, { value, currency: "BRL", transport_type: "beacon" });
+  window.fbq?.("track", "InitiateCheckout", { value, currency: "BRL", content_name: data.source });
+  uetEvent("begin_checkout", { event_label: data.source, revenue_value: value, currency: "BRL" });
+  umamiEvent("checkout_click", data);
+}
+
+// Calculadora da /custo-api-oficial-whatsapp: só a FAIXA do total, nunca o valor.
+export function trackCalculatorUse(faixaTotal: string) {
+  if (typeof window === "undefined") return;
+  umamiEvent("calculadora_uso", { faixa_total: faixaTotal, pagina: window.location.pathname });
 }
 
 // Envio do formulário (que já abre o WhatsApp). E-mail e telefone vão como
@@ -171,6 +213,7 @@ export function trackLeadSubmit(
   window.gtag?.("event", "generate_lead", { source, intent });
   adsConversion(ADS_FORM_LABEL, { source, intent });
   window.fbq?.("track", "Lead", { content_name: source, content_category: intent });
+  uetEvent("submit_lead_form", { event_label: source });
   // Sem e-mail nem telefone: o Umami não recebe dado pessoal.
   umamiEvent("lead", { source, intent });
 }

@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { Analytics } from "@/components/Analytics";
+import { KeepTracking } from "@/components/KeepTracking";
 import { CookieBanner } from "@/components/CookieBanner";
 import { PRODUCT, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -91,6 +92,7 @@ export default async function LocaleLayout({
           {children}
           <CookieBanner />
           <Analytics />
+          <KeepTracking />
         </NextIntlClientProvider>
       </body>
     </html>

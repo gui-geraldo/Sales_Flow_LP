@@ -375,9 +375,9 @@
   },
   "about": {
     "stats": [
-      { "value": "+650 mil", "label": "mensagens processadas" },
-      { "value": "+55 mil", "label": "contatos atendidos" },
-      { "value": "+75 mil", "label": "envios automatizados" }
+      { "value": "+850 mil", "label": "mensagens processadas" },
+      { "value": "+65 mil", "label": "contatos atendidos" },
+      { "value": "+120 mil", "label": "envios automatizados" }
     ],
     "photoLabel": "Foto da equipe",
     "photoCaption": "Foto da equipe ou de um evento recente.",

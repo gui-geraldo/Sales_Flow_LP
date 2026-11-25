@@ -50,8 +50,18 @@ export const PORTUGUESE_ONLY_PAGES = [
   "/whatsapp-multiatendimento",
 ] as const;
 
+// Páginas do plano de captação (25/11/2026, entrada de R$ 9,90): só pt-BR,
+// só para anúncios (Meta, Google, Microsoft). noindex, fora do sitemap, do
+// menu e dos links de SEO. Por isso numa lista à parte da de cima, que
+// alimenta o sitemap.
+export const CAPTACAO_PAGES = [
+  "/equipe-whatsapp",
+  "/ia-whatsapp",
+  "/custo-api-oficial-whatsapp",
+] as const;
+
 export const isPortugueseOnlyPath = (pathname: string) =>
-  (PORTUGUESE_ONLY_PAGES as readonly string[]).includes(pathname.replace(/\/$/, ""));
+  ([...PORTUGUESE_ONLY_PAGES, ...CAPTACAO_PAGES] as readonly string[]).includes(pathname.replace(/\/$/, ""));
 
 // Canonical: a versão de idioma pedida (sem a moeda) ou a URL sem parâmetro.
 export function canonicalFor(path: string, query: Record<string, string | string[] | undefined>) {

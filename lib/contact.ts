@@ -13,11 +13,17 @@ export const WHATSAPP_DISPLAY_BRL = "(11) 5228-0448";
 export const WHATSAPP_NUMBER_ES = "34641337143";
 export const WHATSAPP_DISPLAY_ES = "+34 641 33 71 43";
 
+// IA de demonstração: o WhatsApp do próprio Sales Flow em que a IA responde,
+// para quem quer "ver a IA respondendo" (botão secundário da /ia-whatsapp,
+// 25/11/2026). null = ainda não definido: usa o comercial BRL acima.
+export const WHATSAPP_NUMBER_IA_DEMO: string | null = null;
+
 const waLink = (number: string, text?: string) =>
   `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 export const whatsappLinkBrl = (text?: string) => waLink(WHATSAPP_NUMBER_BRL, text);
 export const whatsappLinkEs = (text?: string) => waLink(WHATSAPP_NUMBER_ES, text);
+export const whatsappLinkIaDemo = (text?: string) => waLink(WHATSAPP_NUMBER_IA_DEMO ?? WHATSAPP_NUMBER_BRL, text);
 
 // Escolhe o número pela moeda da visita: R$ = Brasil, qualquer outra = ES.
 export function whatsappUrl(text: string, currency: string) {
