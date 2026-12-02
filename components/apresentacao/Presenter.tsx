@@ -10,10 +10,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // Não mexe no PDF: o botão some na impressão e, fora do modo, a página é a
 // mesma coluna de slides de sempre.
 
-const W = 1123;
-const H = 794;
+// Tamanho padrão do slide: A4 deitado. A de multiatendimento usa 16:9 (width).
+const A4_W = 1123;
+const A4_H = 794;
 
-export function Presenter({ children }: { children: React.ReactNode }) {
+export function Presenter({
+  children,
+  width: W = A4_W,
+  height: H = A4_H,
+}: {
+  children: React.ReactNode;
+  width?: number;
+  height?: number;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   const [index, setIndex] = useState(0);
@@ -73,7 +82,7 @@ export function Presenter({ children }: { children: React.ReactNode }) {
       `transform:translateX(${-index * W}px)`,
       reduce ? "transition:none" : "transition:transform 450ms cubic-bezier(0.22,1,0.36,1)",
     ].join(";");
-  }, [on, index, count]);
+  }, [on, index, count, W]);
 
   // Escala para caber na tela.
   useEffect(() => {
@@ -82,7 +91,7 @@ export function Presenter({ children }: { children: React.ReactNode }) {
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [on]);
+  }, [on, W, H]);
 
   // Saiu da tela cheia (Esc do navegador): sai do modo também.
   useEffect(() => {
